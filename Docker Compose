@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  # 1. SQL Server Database
+  database:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: dev-sql-db
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "YourStrongPassword123!"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql-data:/var/opt/mssql/data
+
+  # 2. .NET Web API
+  backend-api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: dev-dotnet-api
+    ports:
+      - "5000:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Development"
+      ConnectionStrings__DefaultConnection: "Server=database;Database=AppDb;User Id=sa;Password=YourStrongPassword123!;"
+    depends_on:
+      - database
+
+  # 3. Angular Frontend (NGINX)
+  frontend-ui:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: dev-angular-ui
+    ports:
+      - "80:80"
+    depends_on:
+      - backend-api
+
+# Shared Persistent Storage
+volumes:
+  sql-data:
